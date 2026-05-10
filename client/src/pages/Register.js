@@ -31,7 +31,7 @@ export default function Register() {
         <div className="auth-hero">
           <div className="hero-icon"><Icon name="heart" size={32} /></div>
           <h1>MediBook</h1>
-          <p>Join thousands of patients managing their healthcare appointments online.</p>
+          <p>Create a secure MediBook profile and keep every appointment, doctor, and care detail neatly in one place.</p>
           <div className="hero-features">
             <div className="hero-feat"><span><Icon name="check" size={13} /></span> Free Registration</div>
             <div className="hero-feat"><span><Icon name="check" size={13} /></span> View All Specializations</div>
@@ -41,8 +41,9 @@ export default function Register() {
       </div>
       <div className="auth-right">
         <div className="auth-card">
-          <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#666', textDecoration: 'none', marginBottom: '1.5rem', fontWeight: 500 }}>
-            <span>&larr;</span> Back to Home
+          <Link to="/" className="auth-back-link">
+            <span className="auth-back-icon">&larr;</span>
+            <span>Back to Home</span>
           </Link>
           <div className="auth-card-header">
             <h2>Create account</h2>

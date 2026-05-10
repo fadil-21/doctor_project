@@ -8,7 +8,6 @@ export default function AdminAppointments() {
   const [filters, setFilters] = useState({ status: '', date: '' });
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ pages: 1, total: 0 });
-  const [msg, setMsg] = useState('');
 
   const fetchAppointments = useCallback(async (p = 1) => {
     setLoading(true);
@@ -26,17 +25,6 @@ export default function AdminAppointments() {
 
   useEffect(() => { fetchAppointments(1); }, [fetchAppointments]);
 
-  const handleCancel = async (id) => {
-    if (!window.confirm('Cancel this appointment?')) return;
-    try { await API.put(`/appointments/${id}/cancel`); setMsg('Cancelled.'); fetchAppointments(page); }
-    catch (err) { setMsg('Failed'); }
-  };
-
-  const handleComplete = async (id) => {
-    try { await API.put(`/appointments/${id}/complete`); setMsg('Marked complete.'); fetchAppointments(page); }
-    catch (err) { setMsg('Failed'); }
-  };
-
   return (
     <div className="page-wrap">
       <div className="page-header">
@@ -44,13 +32,13 @@ export default function AdminAppointments() {
         <p>{pagination.total} total appointments</p>
       </div>
 
-      {msg && <div className="alert alert-info">{msg} <button style={{ float: 'right', background: 'none', border: 'none', cursor: 'pointer' }} onClick={() => setMsg('')}>✕</button></div>}
-
       <div className="filters-bar" style={{ marginBottom: 20 }}>
         <div className="form-group">
           <label>Status</label>
           <select className="form-control" value={filters.status} onChange={e => setFilters({ ...filters, status: e.target.value })}>
             <option value="">All</option>
+            <option value="pending">Pending</option>
+            <option value="accepted">Accepted</option>
             <option value="booked">Booked</option>
             <option value="cancelled">Cancelled</option>
             <option value="completed">Completed</option>
@@ -76,12 +64,11 @@ export default function AdminAppointments() {
                   <th>Date</th>
                   <th>Time</th>
                   <th>Status</th>
-                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {appointments.length === 0 ? (
-                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: 40, color: 'var(--muted)' }}>No appointments found</td></tr>
+                  <tr><td colSpan={5} style={{ textAlign: 'center', padding: 40, color: 'var(--muted)' }}>No appointments found</td></tr>
                 ) : appointments.map(a => (
                   <tr key={a._id}>
                     <td>
@@ -95,16 +82,6 @@ export default function AdminAppointments() {
                     <td>{a.date}</td>
                     <td>{a.time}</td>
                     <td><span className={`badge badge-${a.status}`}>{a.status}</span></td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        {a.status === 'booked' && (
-                          <>
-                            <button className="btn btn-success btn-sm" onClick={() => handleComplete(a._id)}>Complete</button>
-                            <button className="btn btn-danger btn-sm" onClick={() => handleCancel(a._id)}>Cancel</button>
-                          </>
-                        )}
-                      </div>
-                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -48,9 +48,7 @@ function AppRoutes() {
       '.card',
       '.doctor-card',
       '.quick-card',
-      '.appt-card',
-      '.auth-hero',
-      '.auth-card'
+      '.appt-card'
     ].join(',');
 
     const elements = Array.from(document.querySelectorAll(selector));

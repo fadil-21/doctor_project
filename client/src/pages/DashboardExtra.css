@@ -2,10 +2,10 @@
 .tab-bar {
   display: flex;
   gap: 4px;
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 4px;
+  background: rgba(238,242,247,0.86);
+  border: 1px solid rgba(223,227,234,0.92);
+  border-radius: 14px;
+  padding: 5px;
   width: fit-content;
   margin-bottom: 20px;
 }
@@ -13,7 +13,7 @@
   padding: 8px 20px;
   border: none;
   background: none;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 14px;
   font-weight: 500;
   color: var(--muted);
@@ -22,7 +22,7 @@
   transition: transform 0.25s var(--motion), background 0.2s, color 0.2s;
 }
 .tab-btn:hover { color: var(--slate); transform: translateY(-1px); }
-.tab-btn.active { background: var(--teal); color: white; }
+.tab-btn.active { background: white; color: var(--teal); box-shadow: 0 8px 22px rgba(15,23,42,0.08); }
 
 /* Appointment cards (patient) */
 .appt-card { overflow: visible; }
@@ -30,7 +30,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 20px;
+  padding: 20px 22px;
   gap: 16px;
   flex-wrap: wrap;
 }
@@ -51,7 +51,7 @@
   transition: transform 0.34s var(--motion), box-shadow 0.34s var(--motion), border-color 0.24s;
   color: var(--slate);
 }
-.admin-quick-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-5px); border-color: rgba(0,102,204,0.24); }
+.admin-quick-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-6px); border-color: rgba(0,102,204,0.24); }
 .admin-quick-card h3 { font-size: 16px; font-family: var(--font-display); margin-bottom: 4px; }
 .admin-quick-card p { font-size: 13px; color: var(--muted); }
 .aqc-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }

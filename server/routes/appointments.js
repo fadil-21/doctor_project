@@ -3,6 +3,27 @@ const router = express.Router();
 const Appointment = require('../models/Appointment');
 const Doctor = require('../models/Doctor');
 const { protect, adminOnly, patientOnly, doctorOnly } = require('../middleware/auth');
+const { notifyPatient } = require('../utils/notifications');
+
+const activeStatuses = ['pending', 'accepted', 'booked'];
+
+const populateAppointmentForNotification = async (appointment) => {
+  await appointment.populate('patientId', 'name email phone');
+  await appointment.populate('doctorId', 'name specialization');
+  return appointment;
+};
+
+const getAssignedDoctor = async (user) => Doctor.findOne({ email: user.email });
+
+const ensureDoctorOwnsAppointment = async (user, appointment) => {
+  const doctor = await getAssignedDoctor(user);
+  if (!doctor || appointment.doctorId.toString() !== doctor._id.toString()) {
+    const err = new Error('Not authorized');
+    err.statusCode = 403;
+    throw err;
+  }
+  return doctor;
+};
 
 // POST /api/appointments  (patient only)
 router.post('/', protect, patientOnly, async (req, res) => {
@@ -32,12 +53,12 @@ router.post('/', protect, patientOnly, async (req, res) => {
 
     // Check if patient already has appointment at same time
     const conflict = await Appointment.findOne({
-      patientId: req.user._id, date, time, status: 'booked'
+      patientId: req.user._id, date, time, status: { $in: activeStatuses }
     });
     if (conflict) return res.status(409).json({ message: 'You already have an appointment at this time' });
 
     const doctorConflict = await Appointment.findOne({
-      doctorId, date, time, status: 'booked'
+      doctorId, date, time, status: { $in: activeStatuses }
     });
     if (doctorConflict) return res.status(409).json({ message: 'Slot already booked' });
 
@@ -46,10 +67,16 @@ router.post('/', protect, patientOnly, async (req, res) => {
     await doctor.save();
 
     const appointment = await Appointment.create({
-      patientId: req.user._id, doctorId, date, time, notes, status: 'booked'
+      patientId: req.user._id, doctorId, date, time, notes, status: 'pending'
     });
 
     await appointment.populate('doctorId', 'name specialization consultationFee');
+    notifyPatient({
+      appointment,
+      patient: req.user,
+      doctor,
+      action: 'requested',
+    }).catch(err => console.error(err.message));
     res.status(201).json(appointment);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -63,8 +90,8 @@ router.get('/my', protect, patientOnly, async (req, res) => {
     const { type = 'all' } = req.query;
 
     let query = { patientId: req.user._id };
-    if (type === 'upcoming') query = { ...query, date: { $gte: today }, status: 'booked' };
-    if (type === 'past') query = { ...query, $or: [{ date: { $lt: today } }, { status: 'cancelled' }] };
+    if (type === 'upcoming') query = { ...query, date: { $gte: today }, status: { $in: activeStatuses } };
+    if (type === 'past') query = { ...query, $or: [{ date: { $lt: today } }, { status: { $in: ['cancelled', 'completed'] } }] };
 
     const appointments = await Appointment.find(query)
       .populate('doctorId', 'name specialization consultationFee phone')
@@ -125,7 +152,7 @@ router.get('/stats', protect, adminOnly, async (req, res) => {
     const User = require('../models/User');
     const totalPatients = await User.countDocuments({ role: 'patient' });
     const totalAppointments = await Appointment.countDocuments();
-    const activeBookings = await Appointment.countDocuments({ status: 'booked' });
+    const activeBookings = await Appointment.countDocuments({ status: { $in: activeStatuses } });
     const cancelledToday = await Appointment.countDocuments({
       status: 'cancelled', date: new Date().toISOString().split('T')[0]
     });
@@ -136,7 +163,35 @@ router.get('/stats', protect, adminOnly, async (req, res) => {
   }
 });
 
-// PUT /api/appointments/:id/cancel  (patient or admin)
+// PUT /api/appointments/:id/accept  (assigned doctor only)
+router.put('/:id/accept', protect, doctorOnly, async (req, res) => {
+  try {
+    const appointment = await Appointment.findById(req.params.id);
+    if (!appointment) return res.status(404).json({ message: 'Appointment not found' });
+
+    await ensureDoctorOwnsAppointment(req.user, appointment);
+    if (appointment.status !== 'pending') {
+      return res.status(400).json({ message: 'Only pending appointments can be accepted' });
+    }
+
+    appointment.status = 'accepted';
+    await appointment.save();
+    await populateAppointmentForNotification(appointment);
+
+    notifyPatient({
+      appointment,
+      patient: appointment.patientId,
+      doctor: appointment.doctorId,
+      action: 'accepted',
+    }).catch(err => console.error(err.message));
+
+    res.json(appointment);
+  } catch (err) {
+    res.status(err.statusCode || 500).json({ message: err.message });
+  }
+});
+
+// PUT /api/appointments/:id/cancel  (patient, admin, or assigned doctor)
 router.put('/:id/cancel', protect, async (req, res) => {
   try {
     const appointment = await Appointment.findById(req.params.id);
@@ -147,10 +202,7 @@ router.put('/:id/cancel', protect, async (req, res) => {
       return res.status(403).json({ message: 'Not authorized' });
     }
     if (req.user.role === 'doctor') {
-      const doctor = await Doctor.findOne({ email: req.user.email });
-      if (!doctor || appointment.doctorId.toString() !== doctor._id.toString()) {
-        return res.status(403).json({ message: 'Not authorized' });
-      }
+      await ensureDoctorOwnsAppointment(req.user, appointment);
     }
 
     appointment.status = 'cancelled';
@@ -162,6 +214,14 @@ router.put('/:id/cancel', protect, async (req, res) => {
       const slot = doctor.availableSlots.find(s => s.date === appointment.date && s.time === appointment.time);
       if (slot) { slot.isBooked = false; await doctor.save(); }
     }
+
+    await populateAppointmentForNotification(appointment);
+    notifyPatient({
+      appointment,
+      patient: appointment.patientId,
+      doctor: appointment.doctorId,
+      action: 'cancelled',
+    }).catch(err => console.error(err.message));
 
     res.json(appointment);
   } catch (err) {
@@ -179,16 +239,19 @@ router.put('/:id/complete', protect, async (req, res) => {
       return res.status(403).json({ message: 'Admin or doctor access only' });
     }
     if (req.user.role === 'doctor') {
-      const doctor = await Doctor.findOne({ email: req.user.email });
-      if (!doctor || appointment.doctorId.toString() !== doctor._id.toString()) {
-        return res.status(403).json({ message: 'Not authorized' });
-      }
+      await ensureDoctorOwnsAppointment(req.user, appointment);
     }
 
     appointment.status = 'completed';
     await appointment.save();
-    await appointment.populate('patientId', 'name email');
+    await appointment.populate('patientId', 'name email phone');
     await appointment.populate('doctorId', 'name');
+    notifyPatient({
+      appointment,
+      patient: appointment.patientId,
+      doctor: appointment.doctorId,
+      action: 'completed',
+    }).catch(err => console.error(err.message));
     res.json(appointment);
   } catch (err) {
     res.status(500).json({ message: err.message });

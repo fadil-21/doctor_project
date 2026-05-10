@@ -53,11 +53,11 @@ export default function Home() {
       <main>
         <section className="hero">
           <div className="hero-content">
-            <p className="hero-kicker">Trusted digital care platform</p>
-            <h1>Book the right doctor in minutes, with confidence.</h1>
+            <p className="hero-kicker">MediBook Care Platform</p>
+            <h1>Book care with confidence.</h1>
             <p className="hero-subtitle">
-              MediBook helps patients discover specialists, schedule visits, and manage appointments
-              through one secure and reliable experience.
+              A premium appointment experience for patients, doctors, and clinics.
+              Find trusted specialists, reserve visits, and manage every booking from one polished dashboard.
             </p>
             <div className="hero-actions">
               <button className="btn btn-primary btn-lg" onClick={handleAction}>
@@ -71,22 +71,37 @@ export default function Home() {
               <span>Private and secure</span>
             </div>
           </div>
-          <div className="hero-panel card">
-            <h3>Today on MediBook</h3>
-            <div className="metric-list">
+          <div className="hero-visual" aria-label="MediBook appointment preview">
+            <img src="/portal-hero.png" alt="" />
+            <div className="hero-visual-card hero-visual-card-top">
+              <span className="status-dot"></span>
               <div>
-                <strong>250+</strong>
-                <span>Qualified specialists</span>
-              </div>
-              <div>
-                <strong>18k+</strong>
-                <span>Appointments completed</span>
-              </div>
-              <div>
-                <strong>4.9 / 5</strong>
-                <span>Average patient satisfaction</span>
+                <strong>Cardiology visit confirmed</strong>
+                <span>Today, 10:30 AM</span>
               </div>
             </div>
+            <div className="hero-visual-card hero-visual-card-bottom">
+              <div className="mini-avatar">P</div>
+              <div>
+                <strong>Priya Sharma</strong>
+                <span>Verified specialist</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="metrics-strip" aria-label="MediBook platform metrics">
+          <div>
+            <strong>250+</strong>
+            <span>Qualified specialists</span>
+          </div>
+          <div>
+            <strong>18k+</strong>
+            <span>Appointments completed</span>
+          </div>
+          <div>
+            <strong>4.9 / 5</strong>
+            <span>Patient satisfaction</span>
           </div>
         </section>
 

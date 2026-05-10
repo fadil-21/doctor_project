@@ -70,7 +70,8 @@ export default function MyAppointments() {
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {appointments.map(a => {
-            const isPast = a.date < today || a.status !== 'booked';
+            const active = ['pending', 'accepted', 'booked'].includes(a.status);
+            const isPast = a.date < today || !active;
             return (
               <div key={a._id} className="card appt-card">
                 <div className="appt-card-inner">
@@ -91,7 +92,7 @@ export default function MyAppointments() {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <span className={`badge badge-${a.status}`}>{a.status}</span>
-                      {!isPast && a.status === 'booked' && (
+                      {!isPast && active && (
                         <button className="btn btn-danger btn-sm" onClick={() => handleCancel(a._id)} disabled={cancelling === a._id}>
                           {cancelling === a._id ? '...' : 'Cancel'}
                         </button>

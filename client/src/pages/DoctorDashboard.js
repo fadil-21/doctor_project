@@ -47,7 +47,8 @@ export default function DoctorDashboard() {
   ), [doctor, today]);
 
   const stats = useMemo(() => ({
-    booked: appointments.filter(a => a.status === 'booked').length,
+    pending: appointments.filter(a => a.status === 'pending').length,
+    accepted: appointments.filter(a => ['accepted', 'booked'].includes(a.status)).length,
     completed: appointments.filter(a => a.status === 'completed').length,
     cancelled: appointments.filter(a => a.status === 'cancelled').length,
     freeSlots: futureSlots.filter(slot => !slot.isBooked).length,
@@ -57,7 +58,12 @@ export default function DoctorDashboard() {
   const updateAppointment = async (id, action) => {
     try {
       await API.put(`/appointments/${id}/${action}`);
-      setMsg(action === 'complete' ? 'Appointment marked complete.' : 'Appointment cancelled.');
+      const messages = {
+        accept: 'Appointment accepted and patient notified.',
+        complete: 'Appointment marked complete and patient notified.',
+        cancel: 'Appointment cancelled and patient notified.',
+      };
+      setMsg(messages[action] || 'Appointment updated.');
       fetchAppointments();
     } catch (err) {
       setMsg(err.response?.data?.message || 'Update failed');
@@ -111,8 +117,13 @@ export default function DoctorDashboard() {
       <div className="admin-stats">
         <div className="stat-card card">
           <div className="stat-icon" style={{ background: '#e8f2ff', color: '#0057c2' }}><Icon name="calendar" size={22} /></div>
-          <div className="stat-value">{stats.booked}</div>
-          <div className="stat-label">Booked Appointments</div>
+          <div className="stat-value">{stats.pending}</div>
+          <div className="stat-label">Pending Requests</div>
+        </div>
+        <div className="stat-card card">
+          <div className="stat-icon" style={{ background: '#dbeafe', color: '#1d4ed8' }}><Icon name="calendar" size={22} /></div>
+          <div className="stat-value">{stats.accepted}</div>
+          <div className="stat-label">Accepted Appointments</div>
         </div>
         <div className="stat-card card">
           <div className="stat-icon" style={{ background: '#ecfdf5', color: '#047857' }}><Icon name="check" size={22} /></div>
@@ -202,6 +213,8 @@ export default function DoctorDashboard() {
           <label>Status</label>
           <select className="form-control" value={filters.status} onChange={e => setFilters({ ...filters, status: e.target.value })}>
             <option value="">All</option>
+            <option value="pending">Pending</option>
+            <option value="accepted">Accepted</option>
             <option value="booked">Booked</option>
             <option value="cancelled">Cancelled</option>
             <option value="completed">Completed</option>
@@ -245,10 +258,17 @@ export default function DoctorDashboard() {
                     <td><span className={`badge badge-${a.status}`}>{a.status}</span></td>
                     <td>{a.notes || '-'}</td>
                     <td>
-                      {a.status === 'booked' && (
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          <button className="btn btn-success btn-sm" onClick={() => updateAppointment(a._id, 'complete')}>Complete</button>
-                          <button className="btn btn-danger btn-sm" onClick={() => updateAppointment(a._id, 'cancel')}>Cancel</button>
+                      {['pending', 'accepted', 'booked'].includes(a.status) && (
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          {a.status === 'pending' && (
+                            <button className="btn btn-success btn-sm" onClick={() => updateAppointment(a._id, 'accept')}>Accept</button>
+                          )}
+                          {['accepted', 'booked'].includes(a.status) && (
+                            <button className="btn btn-success btn-sm" onClick={() => updateAppointment(a._id, 'complete')}>Complete</button>
+                          )}
+                          {['pending', 'accepted', 'booked'].includes(a.status) && (
+                            <button className="btn btn-danger btn-sm" onClick={() => updateAppointment(a._id, 'cancel')}>Cancel</button>
+                          )}
                         </div>
                       )}
                     </td>

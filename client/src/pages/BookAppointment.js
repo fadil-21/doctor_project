@@ -59,7 +59,7 @@ export default function BookAppointment() {
     setSubmitting(true);
     try {
       await API.post('/appointments', { doctorId, date: selectedSlot.date, time: selectedSlot.time, notes });
-      setSuccess(`Appointment booked for ${selectedSlot.date} at ${selectedSlot.time}.`);
+      setSuccess(`Appointment request sent for ${selectedSlot.date} at ${selectedSlot.time}. The doctor will accept or cancel it.`);
       setTimeout(() => navigate('/appointments'), 1200);
     } catch (err) {
       const msg = err.response?.data?.message || 'Booking failed';
